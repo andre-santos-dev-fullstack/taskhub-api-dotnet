@@ -42,7 +42,8 @@ public static class DependencyInjection
         services.AddScoped<TaskResponseMapper>();
 
         // Handlers listados um a um, sem varredura por reflexão: a lista abaixo é o inventário
-        // de casos de uso da aplicação, e um handler esquecido aparece no build da composição.
+        // de casos de uso da aplicação. Um handler que não for registrado aqui faz o teste
+        // DependencyInjectionTests falhar.
         services.AddScoped<RegisterUserHandler>();
         services.AddScoped<LoginHandler>();
         services.AddScoped<GetCurrentUserHandler>();

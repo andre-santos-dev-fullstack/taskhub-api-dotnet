@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using TaskHub.Api.Configuration;
 using TaskHub.Application;
+using TaskHub.Domain.Tasks.Prioritization;
 using TaskHub.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,11 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains(ApiServiceCollectionExtensions.ReadyTag),
 }).AllowAnonymous();
+
+// Singletons são criados no primeiro uso. A factory valida no construtor que toda prioridade tem
+// estratégia; resolvê-la aqui faz uma configuração incompleta impedir a subida, em vez de falhar
+// na primeira requisição que listar tarefas.
+app.Services.GetRequiredService<PriorityStrategyFactory>();
 
 await app.InitializeDatabaseAsync();
 await app.RunAsync();
