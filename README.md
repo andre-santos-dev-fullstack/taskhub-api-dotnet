@@ -54,6 +54,9 @@ TaskHub/
 │   └── TaskHub.Tests/
 ├── docs/
 ├── infrastructure/
+│   └── docker/api.Dockerfile
+├── docker-compose.yml
+├── .env.example
 ├── Directory.Build.props
 ├── global.json
 └── TaskHub.sln
@@ -64,18 +67,52 @@ estática (`AnalysisLevel latest-recommended`, estilo de código no build) e war
 
 ## Pré-requisitos
 
-- .NET SDK 10.0.401 ou superior na linha 10.0 (fixado em `global.json`)
+- .NET SDK 10.0 (qualquer versão a partir de 10.0.100, conforme `global.json`)
 - Docker com Docker Compose
+
+## Executar com Docker
+
+```bash
+cp .env.example .env    # preencha POSTGRES_PASSWORD, JWT_SIGNING_KEY e ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Sobe o PostgreSQL 17 (com volume persistente) e a API, que só inicia depois que o banco está
+saudável, aplica as migrations e cria o Admin do `.env`. Se faltar algum segredo obrigatório, o
+Compose recusa subir e diz qual.
+
+| Endereço | O quê |
+|---|---|
+| http://localhost:8080/swagger | Swagger UI |
+| http://localhost:8080/health/ready | Health check (API + banco) |
+
+```bash
+docker compose ps                 # estado e health dos serviços
+docker compose logs -f api        # logs da API
+docker compose down               # para os containers (mantém os dados)
+docker compose down -v            # para e apaga o volume do banco
+```
+
+## Testes
+
+```bash
+dotnet test                                      # todos (os de integração precisam de Docker)
+dotnet test --filter "Category!=Integration"     # só os unitários, sem Docker
+dotnet test --filter "Category=Integration"      # só os de integração
+```
+
+Os testes de integração sobem a API inteira (`WebApplicationFactory`) contra um PostgreSQL 17
+real, criado e descartado pelo Testcontainers. O Docker precisa estar acessível ao processo de
+teste. No Windows com o Docker apenas dentro do WSL, rode a suíte de dentro do WSL.
 
 ## Comandos
 
 ```bash
 dotnet restore
 dotnet build
-dotnet test
 ```
 
-### Executar localmente
+### Executar localmente (sem Docker para a API)
 
 Nenhum segredo fica no repositório. Em desenvolvimento, configure-os com `dotnet user-secrets`
 (um PostgreSQL acessível é necessário):
@@ -98,5 +135,5 @@ Health checks: `/health/live` (processo) e `/health/ready` (inclui o banco).
 - [x] Etapa 2 — Application
 - [x] Etapa 3 — Infrastructure
 - [x] Etapa 4 — API
-- [ ] Etapa 5 — Testes de integração e Docker
+- [x] Etapa 5 — Testes de integração e Docker
 - [ ] Etapa 6 — Documentação final

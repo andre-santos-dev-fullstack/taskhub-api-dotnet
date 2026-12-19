@@ -1,0 +1,10 @@
+# Só o necessário para compilar a API entra no contexto de build.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+.git/
+.env
+tests/
+docs/
+*.md

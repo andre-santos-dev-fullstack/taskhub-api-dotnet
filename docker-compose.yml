@@ -1,0 +1,53 @@
+# TaskHub API + PostgreSQL.
+#
+#   cp .env.example .env      # e preencha os segredos
+#   docker compose up -d --build
+#
+# Os segredos vêm do arquivo .env (fora do git). A sintaxe ${VAR:?mensagem} faz o Compose
+# recusar subir se algum estiver faltando, em vez de iniciar com valor vazio.
+
+name: taskhub
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-taskhub}
+      POSTGRES_USER: ${POSTGRES_USER:-taskhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - taskhub-pgdata:/var/lib/postgresql/data
+    # Exposto só no loopback do host, para ferramentas locais (psql, DBeaver); nunca na rede.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: taskhub-api:local
+    restart: unless-stopped
+    # Só sobe depois que o banco responde: as migrations rodam na inicialização da API.
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__TaskHub: Host=db;Port=5432;Database=${POSTGRES_DB:-taskhub};Username=${POSTGRES_USER:-taskhub};Password=${POSTGRES_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Defina JWT_SIGNING_KEY no .env (32+ caracteres)}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Seed__Admin__Email: ${ADMIN_EMAIL:-}
+      Seed__Admin__Password: ${ADMIN_PASSWORD:-}
+      # Conveniências deste ambiente de demonstração (desligadas por padrão no appsettings.json).
+      Database__ApplyMigrationsOnStartup: "true"
+      Swagger__Enabled: "true"
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+volumes:
+  taskhub-pgdata:
