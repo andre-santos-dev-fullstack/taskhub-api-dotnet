@@ -298,3 +298,7 @@ com o Docker apenas dentro do WSL, rode a suíte de dentro do WSL.
 | [authentication.md](docs/authentication.md) | JWT, senhas, papéis, permissões, segredos e limitações |
 | [database.md](docs/database.md) | Modelo, convenções, constraints, índices, concorrência e migrations |
 | [api-endpoints.md](docs/api-endpoints.md) | Referência dos endpoints, exemplos e formato de erros |
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
