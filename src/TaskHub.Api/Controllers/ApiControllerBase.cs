@@ -13,9 +13,12 @@ namespace TaskHub.Api.Controllers;
 /// handler e traduzem o resultado. Não há regra de negócio aqui. Os handlers chegam por
 /// <c>[FromServices]</c> em cada action, e não pelo construtor, para que cada requisição resolva
 /// apenas o caso de uso que vai executar.
+/// <para>
+/// Sem <c>[Produces("application/json")]</c> de propósito: ele forçaria esse tipo também nas
+/// respostas de erro, que precisam sair como <c>application/problem+json</c> (RFC 9457).
+/// </para>
 /// </remarks>
 [ApiController]
-[Produces("application/json")]
 public abstract class ApiControllerBase : ControllerBase
 {
     /// <summary>Versão da API embutida na rota (<c>/api/v1/...</c>).</summary>
